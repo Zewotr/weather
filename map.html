@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" type="text/css" media="all" />
+    <title>Maps | Interactive Weather Map</title>
+  </head>
+
+  <body>
+    <section class="navigation">
+      <nav class="navs container">
+        <p class="logo bold">🌦️</p>
+        <ul class="nav-links">
+          <li>
+            <a href="index.html">
+              <span>⛈️</span>
+              Weather
+            </a>
+          </li>
+          <li>
+            <a href="cities.html">
+              <span>🏙️</span>
+              Cities
+            </a>
+          </li>
+          <li>
+            <a href="map.html" class="active">
+              <span>🌍</span>
+              Maps
+            </a>
+          </li>
+          <li>
+            <a href="setting/setting.html">
+              <span>⚙️</span>
+              Settings
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <main class="map-layout">
+      <aside class="map-description container">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0;">
+          <h1 class="page-title" style="font-size:1.25rem;">Weather Map</h1>
+          <button class="btn-small" id="dark-mood" type="button" title="Toggle theme">
+            🌗
+          </button>
+        </div>
+
+        <div class="search-city">
+          <div class="search-input-wrap">
+            <input
+              type="text"
+              id="map-search-input"
+              placeholder="Jump to city..."
+              autocomplete="off"
+            />
+            <div class="search-suggestions" id="map-search-suggestions"></div>
+          </div>
+          <button class="search-btn" id="map-search-btn" type="button">🔍</button>
+        </div>
+
+        <div class="status-banner" id="map-status"></div>
+
+        <div
+          id="map-selected-card"
+          style="
+            background-color: var(--card-inner-clr);
+            border: 1px solid var(--border-clr);
+            border-radius: 0.65rem;
+            padding: 0.85rem;
+          "
+        >
+          <p class="page-subtitle">Loading location weather...</p>
+        </div>
+
+        <p class="section-heading" style="margin-top:0.25rem;">Saved Cities</p>
+        <div class="map-city-list" id="map-city-list"></div>
+      </aside>
+
+      <section class="map-area container">
+        <div class="map-viewport" id="map-viewport">
+          <div class="map-tiles-layer" id="map-tiles-layer"></div>
+          <div class="map-tiles-layer" id="map-weather-layer"></div>
+          <div class="map-markers-layer" id="map-markers-layer"></div>
+
+          <div class="map-layer-bar" id="map-layer-bar">
+            <button type="button" data-layer="" class="active">Map</button>
+            <button type="button" data-layer="temp_new">Temp</button>
+            <button type="button" data-layer="precipitation_new">Rain</button>
+            <button type="button" data-layer="clouds_new">Clouds</button>
+            <button type="button" data-layer="wind_new">Wind</button>
+          </div>
+
+          <div class="map-controls">
+            <button id="zoom-in-btn" type="button" title="Zoom in">+</button>
+            <button id="zoom-out-btn" type="button" title="Zoom out">−</button>
+            <button id="map-geo-btn" type="button" title="My location">📍</button>
+          </div>
+
+          <div class="map-hint" id="map-coords-readout">
+            Click anywhere on the map to inspect weather • Drag to pan
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="weather-common.js"></script>
+    <script src="map.js"></script>
+  </body>
+</html>
