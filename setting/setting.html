@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="../style.css" type="text/css" media="all" />
+    <title>Settings | Weather Preferences</title>
+  </head>
+
+  <body>
+    <section class="navigation">
+      <nav class="navs container">
+        <p class="logo bold">🌦️</p>
+        <ul class="nav-links">
+          <li>
+            <a href="../index.html">
+              <span>⛈️</span>
+              Weather
+            </a>
+          </li>
+          <li>
+            <a href="../cities.html">
+              <span>🏙️</span>
+              Cities
+            </a>
+          </li>
+          <li>
+            <a href="../map.html">
+              <span>🌍</span>
+              Maps
+            </a>
+          </li>
+          <li>
+            <a href="setting.html" class="active">
+              <span>⚙️</span>
+              Settings
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <main class="page-shell">
+      <div class="page-topbar container">
+        <div>
+          <h1 class="page-title">Settings</h1>
+          <p class="page-subtitle">
+            Customize measurement units, appearance, and location preferences.
+          </p>
+        </div>
+        <button class="btn-small" id="dark-mood" type="button" title="Toggle theme">
+          🌗
+        </button>
+      </div>
+
+      <div class="settings-grid">
+        <section class="settings-card container">
+          <p class="section-heading">Measurement Units</p>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Temperature</h3>
+              <p>Display temperatures in Celsius or Fahrenheit</p>
+            </div>
+            <div class="segmented-control" data-setting="tempUnit">
+              <button type="button" data-value="C">°C</button>
+              <button type="button" data-value="F">°F</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Wind Speed</h3>
+              <p>Choose unit for wind &amp; gusts</p>
+            </div>
+            <div class="segmented-control" data-setting="windUnit">
+              <button type="button" data-value="kmh">km/h</button>
+              <button type="button" data-value="mph">mph</button>
+              <button type="button" data-value="ms">m/s</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Pressure</h3>
+              <p>Barometric pressure format</p>
+            </div>
+            <div class="segmented-control" data-setting="pressureUnit">
+              <button type="button" data-value="hpa">hPa</button>
+              <button type="button" data-value="inhg">inHg</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-card container">
+          <p class="section-heading">Display &amp; Format</p>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Theme</h3>
+              <p>Switch between dark and light interface</p>
+            </div>
+            <div class="segmented-control" data-setting="theme">
+              <button type="button" data-value="dark">Dark</button>
+              <button type="button" data-value="light">Light</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Time Format</h3>
+              <p>Used for hourly forecast and sunrise/sunset</p>
+            </div>
+            <div class="segmented-control" data-setting="timeFormat">
+              <button type="button" data-value="12h">12-Hour</button>
+              <button type="button" data-value="24h">24-Hour</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Startup Location</h3>
+              <p>Initial city when opening the Weather page</p>
+            </div>
+            <div class="segmented-control" data-setting="startupMode">
+              <button type="button" data-value="last">Last Viewed</button>
+              <button type="button" data-value="geo">Auto GPS</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-card container">
+          <p class="section-heading">Data &amp; Saved Locations</p>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Saved Cities</h3>
+              <p id="saved-cities-summary">Loading saved cities...</p>
+            </div>
+            <a href="../cities.html" class="btn-small primary" style="text-decoration:none;">
+              Manage
+            </a>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Weather Data Source</h3>
+              <p>Powered by OpenWeatherMap Current, 5-Day Forecast, Geocoding &amp; Air Pollution APIs</p>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Reset App Preferences</h3>
+              <p>Restore default units, theme, and saved cities</p>
+            </div>
+            <button class="btn-small danger" id="reset-all-btn" type="button">
+              Reset All
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="settings-toast">Settings saved</div>
+
+    <script src="../weather-common.js"></script>
+    <script src="setting.js"></script>
+  </body>
+</html>
