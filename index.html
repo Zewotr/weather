@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" type="text/css" media="all" />
+    <title>Weather | Find Today's Weather</title>
+  </head>
+
+  <body>
+    <section class="navigation">
+      <nav class="navs container">
+        <p class="logo bold">🌦️</p>
+        <ul class="nav-links">
+          <li>
+            <a href="index.html" class="active">
+              <span>⛈️</span>
+              Weather
+            </a>
+          </li>
+          <li>
+            <a href="cities.html">
+              <span>🏙️</span>
+              Cities
+            </a>
+          </li>
+          <li>
+            <a href="map.html">
+              <span>🌍</span>
+              Maps
+            </a>
+          </li>
+          <li>
+            <a href="setting/setting.html">
+              <span>⚙️</span>
+              Settings
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <section class="main grid">
+      <div class="today-info-container">
+        <div class="search-city">
+          <div class="search-input-wrap">
+            <input
+              type="text"
+              name="searched-city"
+              id="searched-city"
+              value=""
+              placeholder="Search for cities..."
+              autocomplete="off"
+            />
+            <div class="search-suggestions" id="search-suggestions"></div>
+          </div>
+          <button class="search-btn" id="search-btn" title="Search city">🔍</button>
+          <button class="icon-btn" id="geo-btn" title="Use my current location">📍</button>
+        </div>
+
+        <div class="status-banner" id="weather-status"></div>
+
+        <div class="weather-info container">
+          <div class="grid grid--2-cols today-weather">
+            <div class="city grid grid--2-rows bold">
+              <div class="city-header-row">
+                <div>
+                  <h1 class="city-name-title bold" id="city-name">Madrid</h1>
+                  <span class="city-description" id="city-description"
+                    >Loading live weather...</span
+                  >
+                </div>
+                <button class="save-city-btn" id="save-city-btn" type="button">
+                  ☆ Save
+                </button>
+              </div>
+              <p class="hero-temp-line">
+                <span class="bold now-temp" id="hero-temp">--</span>
+                <span class="bold temp-unit-label">°C</span>
+              </p>
+            </div>
+            <div class="condition-img-box bold">
+              <p class="condition-img" id="condition-img">☀️</p>
+              <p class="condition-label" id="condition-label">--</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="all-today-info container">
+          <p class="section-heading">Today's Forecast</p>
+          <div class="forecast-container" id="forecast-container"></div>
+        </div>
+
+        <div class="air-condition-info container">
+          <div class="air-condition-title">
+            <p class="section-heading">Air Conditions</p>
+            <button class="see-more-btn" id="see-more-btn" type="button">
+              See More
+            </button>
+          </div>
+          <div class="grid grid--2-cols air-condition-detail">
+            <div class="air-stat">
+              <p class="air-stat-label">🌡️ Real Feel</p>
+              <p class="air-stat-val">
+                <span id="real-feel">--</span
+                ><span class="temp-unit-label">°C</span>
+              </p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">🌪️ Wind</p>
+              <p class="air-stat-val">
+                <span id="wind-speed">--</span>
+                <span id="wind-unit">km/h</span>
+              </p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">💧 Chance of Rain</p>
+              <p class="air-stat-val"><span id="rain-chance">--</span>%</p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">💦 Humidity</p>
+              <p class="air-stat-val"><span id="humidity">--</span>%</p>
+            </div>
+          </div>
+
+          <div class="air-extra-detail" id="air-extra-detail">
+            <div class="air-stat">
+              <p class="air-stat-label">👁️ Visibility</p>
+              <p class="air-stat-val"><span id="visibility">--</span> km</p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">🧭 Pressure</p>
+              <p class="air-stat-val">
+                <span id="pressure">--</span> <span id="pressure-unit">hPa</span>
+              </p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">☁️ Cloud Cover</p>
+              <p class="air-stat-val"><span id="cloud-cover">--</span>%</p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">🌬️ Gusts &amp; Dir</p>
+              <p class="air-stat-val" id="wind-gusts">--</p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">🌅 Sunrise / Sunset</p>
+              <p class="air-stat-val" id="sun-times">--</p>
+            </div>
+            <div class="air-stat">
+              <p class="air-stat-label">🍃 Air Quality (AQI)</p>
+              <p class="air-stat-val" id="air-quality">--</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-column">
+        <div class="dark-log-out container">
+          <button id="refresh-btn" title="Refresh weather data">🔄</button>
+          <button id="dark-mood" title="Toggle dark/light theme">🌗</button>
+          <button class="log-out" id="reset-city-btn" title="Reset to default city">
+            ❌
+          </button>
+        </div>
+
+        <div class="container all-7-days">
+          <p class="section-heading" id="forecast-heading">5-Day Forecast</p>
+          <div class="days-in-week-container" id="days-in-week-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <script src="weather-common.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
