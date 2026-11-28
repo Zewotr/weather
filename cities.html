@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" type="text/css" media="all" />
+    <title>Cities | Saved Locations</title>
+  </head>
+
+  <body>
+    <section class="navigation">
+      <nav class="navs container">
+        <p class="logo bold">🌦️</p>
+        <ul class="nav-links">
+          <li>
+            <a href="index.html">
+              <span>⛈️</span>
+              Weather
+            </a>
+          </li>
+          <li>
+            <a href="cities.html" class="active">
+              <span>🏙️</span>
+              Cities
+            </a>
+          </li>
+          <li>
+            <a href="map.html">
+              <span>🌍</span>
+              Maps
+            </a>
+          </li>
+          <li>
+            <a href="setting/setting.html">
+              <span>⚙️</span>
+              Settings
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </section>
+
+    <main class="page-shell">
+      <div class="page-topbar container">
+        <div>
+          <h1 class="page-title">Saved Cities</h1>
+          <p class="page-subtitle">
+            Compare live weather across your favorite cities or add new ones.
+          </p>
+        </div>
+        <div class="city-card-actions">
+          <button class="btn-small" id="reset-cities-btn" type="button">
+            Reset Defaults
+          </button>
+          <button class="btn-small" id="dark-mood" type="button" title="Toggle theme">
+            🌗
+          </button>
+        </div>
+      </div>
+
+      <div class="search-city">
+        <div class="search-input-wrap">
+          <input
+            type="text"
+            id="city-search-input"
+            placeholder="Search a city to add to your list..."
+            autocomplete="off"
+          />
+          <div class="search-suggestions" id="city-search-suggestions"></div>
+        </div>
+        <button class="search-btn" id="city-search-btn" type="button">➕ Add</button>
+      </div>
+
+      <div class="status-banner" id="cities-status"></div>
+
+      <div class="cities-layout">
+        <div class="cities-grid" id="cities-grid"></div>
+
+        <aside class="city-preview-panel container" id="city-preview-panel">
+          <p class="section-heading">City Preview</p>
+          <div id="city-preview-body" style="margin-top: 0.75rem; padding: 0">
+            <p class="page-subtitle">Select a city card to inspect details.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script src="weather-common.js"></script>
+    <script src="cities.js"></script>
+  </body>
+</html>
