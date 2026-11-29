@@ -940,6 +940,33 @@ input::placeholder {
   border-bottom: none;
 }
 
+.setting-row-wrap {
+  flex-wrap: wrap;
+}
+
+.setting-key-form {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.setting-input {
+  width: 15rem;
+  max-width: 100%;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-clr);
+  background-color: var(--card-inner-clr);
+  color: var(--font-clr);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.setting-input:focus {
+  border-color: var(--accent-clr);
+}
+
 .setting-info h3 {
   font-size: 0.98rem;
   color: var(--font-clr);
