@@ -203,7 +203,7 @@
     } catch (err) {
       console.error(err);
       showStatus(
-        `Could not load weather for ${label}. Check your internet connection or API key.`,
+        `Could not load weather for ${label}. Check your internet connection and try again.`,
         true
       );
     }
