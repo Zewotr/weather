@@ -136,23 +136,26 @@
         tilesLayer.appendChild(img);
 
         if (activeWeatherOverlay) {
-          const wImg = document.createElement("img");
-          wImg.className = "map-tile";
-          wImg.alt = "";
-          wImg.draggable = false;
-          wImg.style.left = leftPx;
-          wImg.style.top = topPx;
-          wImg.style.opacity = "0.75";
-          wImg.src = App.getWeatherTileUrl(
+          const tileUrl = App.getWeatherTileUrl(
             activeWeatherOverlay,
             zoom,
             wrappedX,
             ty
           );
-          wImg.onerror = function () {
-            this.style.display = "none";
-          };
-          weatherLayer.appendChild(wImg);
+          if (tileUrl) {
+            const wImg = document.createElement("img");
+            wImg.className = "map-tile";
+            wImg.alt = "";
+            wImg.draggable = false;
+            wImg.style.left = leftPx;
+            wImg.style.top = topPx;
+            wImg.style.opacity = "0.75";
+            wImg.src = tileUrl;
+            wImg.onerror = function () {
+              this.style.display = "none";
+            };
+            weatherLayer.appendChild(wImg);
+          }
         }
       }
     }
@@ -225,7 +228,7 @@
 
   function renderSelectedCard(city, payload) {
     if (!payload) {
-      selectedCardEl.innerHTML = `<p class="bold">${city.name}</p><p class="page-subtitle">Fetching live OpenWeather data...</p>`;
+      selectedCardEl.innerHTML = `<p class="bold">${city.name}</p><p class="page-subtitle">Fetching live weather data...</p>`;
       return;
     }
     const settings = App.getSettings();
@@ -404,12 +407,26 @@
 
   // Weather overlay layer selector
   layerBar.querySelectorAll("button").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
+    btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       activeWeatherOverlay = btn.dataset.layer || "";
       layerBar.querySelectorAll("button").forEach((b) => {
         b.classList.toggle("active", b === btn);
       });
+      if (activeWeatherOverlay === "precipitation_new") {
+        showStatus("Loading live RainViewer radar...");
+        const cfg = await App.fetchRainViewerConfig();
+        showStatus(
+          cfg ? "" : "Rain radar tiles are temporarily unavailable.",
+          !cfg
+        );
+      } else if (activeWeatherOverlay && !App.getApiKey()) {
+        showStatus(
+          "Temp, Clouds & Wind overlays require an optional OpenWeatherMap key in Settings. Rain radar works without a key."
+        );
+      } else {
+        showStatus("");
+      }
       renderMap();
     });
   });
