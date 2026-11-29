@@ -1,11 +1,10 @@
-// Shared state, settings, OpenWeatherMap API integration, and formatters
+// Shared state, settings, keyless Open-Meteo / RainViewer integration, and formatters
 (function (global) {
-  const OWM_API_KEY = "49fb92373d4f63afe0d912ee8144675f";
-
   const STORAGE_KEYS = {
     SETTINGS: "weatherApp_settings_v2",
     SELECTED_CITY: "weatherApp_selectedCity_v2",
     SAVED_CITIES: "weatherApp_savedCities_v2",
+    OWM_KEY: "weatherApp_owmKey_v1",
   };
 
   const DEFAULT_SETTINGS = {
@@ -20,8 +19,9 @@
   const DEFAULT_CITY_NAME = "Madrid";
   const DEFAULT_SAVED_CITY_NAMES = ["Madrid", "London", "Tokyo", "New York"];
 
-  // In-memory cache to avoid redundant OpenWeatherMap calls in one session
+  // In-memory caches to avoid redundant network calls in one session
   const weatherCache = new Map();
+  let rainViewerCache = null;
 
   function safeParse(json, fallback) {
     try {
@@ -33,7 +33,17 @@
   }
 
   function getApiKey() {
-    return OWM_API_KEY;
+    return (localStorage.getItem(STORAGE_KEYS.OWM_KEY) || "").trim();
+  }
+
+  function setApiKey(key) {
+    const trimmed = (key || "").trim();
+    if (trimmed) {
+      localStorage.setItem(STORAGE_KEYS.OWM_KEY, trimmed);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.OWM_KEY);
+    }
+    return trimmed;
   }
 
   function getSettings() {
@@ -249,10 +259,47 @@
     return text.replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
+  // Map WMO weather codes (Open-Meteo) to emoji, description, and OWM-compatible metadata
+  function mapWmoToWeatherObj(code, isDay = 1) {
+    const day = isDay !== 0;
+    const suffix = day ? "d" : "n";
+    const table = {
+      0: { id: 800, main: "Clear", description: "Clear Sky", emoji: day ? "☀️" : "🌙", icon: `01${suffix}` },
+      1: { id: 801, main: "Clear", description: "Mainly Clear", emoji: day ? "🌤️" : "🌙", icon: `02${suffix}` },
+      2: { id: 802, main: "Clouds", description: "Partly Cloudy", emoji: day ? "⛅" : "☁️", icon: `03${suffix}` },
+      3: { id: 804, main: "Clouds", description: "Overcast", emoji: "☁️", icon: `04${suffix}` },
+      45: { id: 741, main: "Fog", description: "Foggy", emoji: "🌫️", icon: `50${suffix}` },
+      48: { id: 741, main: "Fog", description: "Rime Fog", emoji: "🌫️", icon: `50${suffix}` },
+      51: { id: 300, main: "Drizzle", description: "Light Drizzle", emoji: "🌦️", icon: `09${suffix}` },
+      53: { id: 301, main: "Drizzle", description: "Moderate Drizzle", emoji: "🌦️", icon: `09${suffix}` },
+      55: { id: 302, main: "Drizzle", description: "Dense Drizzle", emoji: "🌧️", icon: `09${suffix}` },
+      56: { id: 511, main: "Drizzle", description: "Freezing Drizzle", emoji: "🌨️", icon: `13${suffix}` },
+      57: { id: 511, main: "Drizzle", description: "Dense Freezing Drizzle", emoji: "🌨️", icon: `13${suffix}` },
+      61: { id: 500, main: "Rain", description: "Light Rain", emoji: "🌦️", icon: `10${suffix}` },
+      63: { id: 501, main: "Rain", description: "Moderate Rain", emoji: "🌧️", icon: `10${suffix}` },
+      65: { id: 502, main: "Rain", description: "Heavy Rain", emoji: "🌧️", icon: `10${suffix}` },
+      66: { id: 511, main: "Rain", description: "Freezing Rain", emoji: "🌨️", icon: `13${suffix}` },
+      67: { id: 511, main: "Rain", description: "Heavy Freezing Rain", emoji: "🌨️", icon: `13${suffix}` },
+      71: { id: 600, main: "Snow", description: "Light Snow", emoji: "❄️", icon: `13${suffix}` },
+      73: { id: 601, main: "Snow", description: "Moderate Snow", emoji: "❄️", icon: `13${suffix}` },
+      75: { id: 602, main: "Snow", description: "Heavy Snow", emoji: "❄️", icon: `13${suffix}` },
+      77: { id: 611, main: "Snow", description: "Snow Grains", emoji: "❄️", icon: `13${suffix}` },
+      80: { id: 520, main: "Rain", description: "Light Showers", emoji: "🌦️", icon: `09${suffix}` },
+      81: { id: 521, main: "Rain", description: "Rain Showers", emoji: "🌧️", icon: `09${suffix}` },
+      82: { id: 522, main: "Rain", description: "Heavy Showers", emoji: "🌧️", icon: `09${suffix}` },
+      85: { id: 620, main: "Snow", description: "Light Snow Showers", emoji: "🌨️", icon: `13${suffix}` },
+      86: { id: 621, main: "Snow", description: "Heavy Snow Showers", emoji: "❄️", icon: `13${suffix}` },
+      95: { id: 200, main: "Thunderstorm", description: "Thunderstorm", emoji: "⛈️", icon: `11${suffix}` },
+      96: { id: 201, main: "Thunderstorm", description: "Thunderstorm & Hail", emoji: "⛈️", icon: `11${suffix}` },
+      99: { id: 202, main: "Thunderstorm", description: "Severe Thunderstorm", emoji: "⛈️", icon: `11${suffix}` },
+    };
+    return table[code] || table[0];
+  }
+
   function describeOwmCondition(weatherObj) {
     const w = weatherObj || {};
     return {
-      icon: mapOwmIconToEmoji(w.icon, w.id),
+      icon: w.emoji || mapOwmIconToEmoji(w.icon, w.id),
       label: capitalizeWords(w.description || w.main || "Clear"),
       owmIcon: w.icon || "01d",
     };
@@ -264,7 +311,7 @@
     return dirs[Math.round(deg / 45) % 8];
   }
 
-  // OpenWeatherMap AQI scale is 1..5
+  // AQI scale 1..5
   function getAqiLabel(aqi, pm25 = null) {
     const labels = {
       1: "1 (Good)",
@@ -280,40 +327,43 @@
     return labels[aqi];
   }
 
-  // OpenWeatherMap Geocoding API: search cities by name
+  // Open-Meteo Geocoding API (keyless): search cities by name
   async function searchCities(query) {
     const trimmed = (query || "").trim();
     if (trimmed.length < 2) return [];
-    const url = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
       trimmed
-    )}&limit=6&appid=${OWM_API_KEY}`;
+    )}&count=6&language=en&format=json`;
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`OpenWeather geocoding failed (${res.status})`);
-    const results = await res.json();
-    return (results || []).map((item) => ({
+    if (!res.ok) throw new Error(`Geocoding failed (${res.status})`);
+    const data = await res.json();
+    return (data.results || []).map((item) => ({
       name: item.name,
-      country: item.country || "",
-      admin1: item.state || "",
-      latitude: item.lat,
-      longitude: item.lon,
+      country: item.country_code || item.country || "",
+      admin1: item.admin1 || "",
+      latitude: item.latitude,
+      longitude: item.longitude,
     }));
   }
 
-  // OpenWeatherMap Reverse Geocoding API
+  // BigDataCloud Reverse Geocoding API (keyless)
   async function reverseGeocode(lat, lon) {
     try {
-      const url = `https://api.openweathermap.org/geo/1.0/reverse?lat=${encodeURIComponent(
+      const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(
         lat
-      )}&lon=${encodeURIComponent(lon)}&limit=1&appid=${OWM_API_KEY}`;
+      )}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Reverse geocode error");
       const data = await res.json();
-      const first = data?.[0];
-      if (!first) throw new Error("No place found");
+      const name =
+        data.city ||
+        data.locality ||
+        data.principalSubdivision ||
+        `Pin (${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)})`;
       return {
-        name: first.name || `Location (${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)})`,
-        country: first.country || "",
-        admin1: first.state || "",
+        name,
+        country: data.countryCode || data.countryName || "",
+        admin1: data.principalSubdivision || "",
         latitude: Number(lat),
         longitude: Number(lon),
       };
@@ -328,119 +378,144 @@
     }
   }
 
-  // Build daily summaries from OpenWeatherMap 5-day / 3-hour forecast
-  function buildDailyForecast(currentData, forecastData) {
-    const tzOffset = forecastData?.city?.timezone ?? currentData?.timezone ?? 0;
-    const list = forecastData?.list || [];
-    const groups = new Map();
-
-    list.forEach((item) => {
-      const dateKey = getLocalDateKey(item.dt, tzOffset);
-      if (!groups.has(dateKey)) {
-        groups.set(dateKey, []);
-      }
-      groups.get(dateKey).push(item);
-    });
-
-    const todayKey = getLocalDateKey(currentData.dt, tzOffset);
-    const days = [];
-
-    for (const [dateKey, items] of groups.entries()) {
-      let minTemp = Math.min(...items.map((x) => x.main.temp_min));
-      let maxTemp = Math.max(...items.map((x) => x.main.temp_max));
-      if (dateKey === todayKey) {
-        minTemp = Math.min(minTemp, currentData.main.temp_min, currentData.main.temp);
-        maxTemp = Math.max(maxTemp, currentData.main.temp_max, currentData.main.temp);
-      }
-
-      // Pick midday item (around 12:00-15:00 local time) for representative icon/condition
-      let rep = items[0];
-      let bestDist = Infinity;
-      items.forEach((item) => {
-        const h = new Date((item.dt + tzOffset) * 1000).getUTCHours();
-        const dist = Math.abs(h - 13);
-        if (dist < bestDist) {
-          bestDist = dist;
-          rep = item;
-        }
-      });
-
-      const weatherObj =
-        dateKey === todayKey && currentData.weather?.[0]
-          ? currentData.weather[0]
-          : rep.weather?.[0];
-
-      days.push({
-        date: dateKey,
-        minTemp,
-        maxTemp,
-        weather: weatherObj,
-        popMax: Math.round(Math.max(...items.map((x) => x.pop || 0)) * 100),
-      });
-    }
-
-    return days.slice(0, 6);
-  }
-
-  // Resolve a city object (either by lat/lon or by city name) and fetch Current + 5-day Forecast
+  // Resolve a city object (either by lat/lon or by city name) and fetch Current + 7-day Forecast via Open-Meteo (keyless)
   async function fetchWeatherForCity(cityOrName, force = false) {
     const isString = typeof cityOrName === "string";
-    const cityObj = isString ? { name: cityOrName } : { ...cityOrName };
-    const hasCoords =
+    let cityObj = isString ? { name: cityOrName } : { ...cityOrName };
+    let hasCoords =
       typeof cityObj.latitude === "number" &&
       typeof cityObj.longitude === "number";
 
-    const cacheId = hasCoords
+    const initialCacheId = hasCoords
       ? `coords:${cityObj.latitude.toFixed(3)},${cityObj.longitude.toFixed(3)}`
       : `name:${(cityObj.name || "").toLowerCase()}`;
 
-    const cached = weatherCache.get(cacheId);
+    const cached = weatherCache.get(initialCacheId);
     if (!force && cached && Date.now() - cached.ts < 5 * 60 * 1000) {
       return cached.payload;
     }
 
-    const currentQuery = hasCoords
-      ? `lat=${encodeURIComponent(cityObj.latitude)}&lon=${encodeURIComponent(
-          cityObj.longitude
-        )}`
-      : `q=${encodeURIComponent(cityObj.name)}`;
-
-    const currentUrl = `https://api.openweathermap.org/data/2.5/weather?${currentQuery}&units=metric&appid=${OWM_API_KEY}`;
-    const currentRes = await fetch(currentUrl);
-    if (!currentRes.ok) {
-      throw new Error(`OpenWeather current API failed (${currentRes.status})`);
+    if (!hasCoords) {
+      const matches = await searchCities(cityObj.name);
+      if (!matches.length) {
+        throw new Error(`City not found: ${cityObj.name}`);
+      }
+      cityObj = { ...matches[0], ...cityObj, latitude: matches[0].latitude, longitude: matches[0].longitude };
+      cityObj.country = cityObj.country || matches[0].country;
+      cityObj.admin1 = cityObj.admin1 || matches[0].admin1;
+      hasCoords = true;
     }
-    const currentData = await currentRes.json();
 
-    const lat = currentData.coord.lat;
-    const lon = currentData.coord.lon;
+    const lat = cityObj.latitude;
+    const lon = cityObj.longitude;
 
-    const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${encodeURIComponent(
-      lat
-    )}&lon=${encodeURIComponent(lon)}&units=metric&appid=${OWM_API_KEY}`;
-    const forecastRes = await fetch(forecastUrl);
-    if (!forecastRes.ok) {
-      throw new Error(`OpenWeather forecast API failed (${forecastRes.status})`);
+    const forecastUrl =
+      `https://api.open-meteo.com/v1/forecast` +
+      `?latitude=${encodeURIComponent(lat)}` +
+      `&longitude=${encodeURIComponent(lon)}` +
+      `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
+      `&hourly=temperature_2m,precipitation_probability,weather_code,visibility,is_day` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max` +
+      `&wind_speed_unit=ms` +
+      `&timeformat=unixtime` +
+      `&timezone=auto` +
+      `&forecast_days=7`;
+
+    const res = await fetch(forecastUrl);
+    if (!res.ok) {
+      throw new Error(`Open-Meteo forecast failed (${res.status})`);
     }
-    const forecastData = await forecastRes.json();
+    const data = await res.json();
+
+    const tzOffset = data.utc_offset_seconds ?? 0;
+    const cur = data.current || {};
+    const hourly = data.hourly || {};
+    const dailyRaw = data.daily || {};
+    const curTime = cur.time || Math.floor(Date.now() / 1000);
+
+    const hourlyTimes = hourly.time || [];
+    let startIdx = hourlyTimes.findIndex((t) => t >= curTime - 1800);
+    if (startIdx < 0) startIdx = 0;
+
+    const forecastList = [];
+    for (let i = startIdx; i < Math.min(startIdx + 24, hourlyTimes.length); i++) {
+      const w = mapWmoToWeatherObj(
+        hourly.weather_code?.[i] ?? 0,
+        hourly.is_day?.[i] ?? 1
+      );
+      const temp = hourly.temperature_2m?.[i];
+      forecastList.push({
+        dt: hourlyTimes[i],
+        main: {
+          temp,
+          temp_min: temp,
+          temp_max: temp,
+        },
+        pop: (hourly.precipitation_probability?.[i] ?? 0) / 100,
+        weather: [w],
+      });
+    }
+
+    const daily = [];
+    const dailyTimes = dailyRaw.time || [];
+    for (let i = 0; i < dailyTimes.length; i++) {
+      daily.push({
+        date: getLocalDateKey(dailyTimes[i], tzOffset),
+        minTemp: dailyRaw.temperature_2m_min?.[i],
+        maxTemp: dailyRaw.temperature_2m_max?.[i],
+        weather: mapWmoToWeatherObj(dailyRaw.weather_code?.[i] ?? 0, 1),
+        popMax: Math.round(dailyRaw.precipitation_probability_max?.[i] ?? 0),
+      });
+    }
 
     const resolvedCity = {
-      name: cityObj.name && hasCoords ? cityObj.name : currentData.name || cityObj.name,
-      country: cityObj.country || currentData.sys?.country || "",
+      name: cityObj.name,
+      country: cityObj.country || "",
       admin1: cityObj.admin1 || "",
       latitude: lat,
       longitude: lon,
     };
 
+    const currentData = {
+      dt: curTime,
+      coord: { lat, lon },
+      main: {
+        temp: cur.temperature_2m,
+        feels_like: cur.apparent_temperature,
+        temp_min: daily[0]?.minTemp ?? cur.temperature_2m,
+        temp_max: daily[0]?.maxTemp ?? cur.temperature_2m,
+        humidity: cur.relative_humidity_2m,
+        pressure: cur.surface_pressure,
+      },
+      wind: {
+        speed: cur.wind_speed_10m,
+        gust: cur.wind_gusts_10m,
+        deg: cur.wind_direction_10m,
+      },
+      clouds: { all: cur.cloud_cover },
+      visibility: hourly.visibility?.[startIdx] ?? null,
+      weather: [mapWmoToWeatherObj(cur.weather_code ?? 0, cur.is_day ?? 1)],
+      sys: {
+        sunrise: dailyRaw.sunrise?.[0] ?? null,
+        sunset: dailyRaw.sunset?.[0] ?? null,
+        country: resolvedCity.country,
+      },
+      name: resolvedCity.name,
+      timezone: tzOffset,
+    };
+
     const payload = {
       city: resolvedCity,
       current: currentData,
-      forecast: forecastData,
-      daily: buildDailyForecast(currentData, forecastData),
-      timezoneOffset: currentData.timezone ?? forecastData.city?.timezone ?? 0,
+      forecast: {
+        city: { timezone: tzOffset },
+        list: forecastList,
+      },
+      daily,
+      timezoneOffset: tzOffset,
     };
 
-    weatherCache.set(cacheId, { ts: Date.now(), payload });
+    weatherCache.set(initialCacheId, { ts: Date.now(), payload });
     weatherCache.set(`coords:${lat.toFixed(3)},${lon.toFixed(3)}`, {
       ts: Date.now(),
       payload,
@@ -448,21 +523,66 @@
     return payload;
   }
 
+  // Open-Meteo Air Quality API (keyless)
   async function fetchAirQuality(lat, lon) {
     try {
-      const url = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${encodeURIComponent(
+      const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${encodeURIComponent(
         lat
-      )}&lon=${encodeURIComponent(lon)}&appid=${OWM_API_KEY}`;
+      )}&longitude=${encodeURIComponent(lon)}&current=european_aqi,pm2_5`;
       const res = await fetch(url);
       if (!res.ok) return null;
-      return await res.json();
+      const data = await res.json();
+      const euAqi = data.current?.european_aqi;
+      const pm25 = data.current?.pm2_5;
+      if (euAqi === null || euAqi === undefined) return null;
+      let aqiScale = 1;
+      if (euAqi > 80) aqiScale = 5;
+      else if (euAqi > 60) aqiScale = 4;
+      else if (euAqi > 40) aqiScale = 3;
+      else if (euAqi > 20) aqiScale = 2;
+      return {
+        list: [
+          {
+            main: { aqi: aqiScale },
+            components: { pm2_5: pm25 ?? null },
+          },
+        ],
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // RainViewer live precipitation radar metadata (keyless)
+  async function fetchRainViewerConfig() {
+    if (rainViewerCache && Date.now() - rainViewerCache.ts < 5 * 60 * 1000) {
+      return rainViewerCache.data;
+    }
+    try {
+      const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+      if (!res.ok) return null;
+      const json = await res.json();
+      const past = json?.radar?.past;
+      const latest = Array.isArray(past) && past.length ? past[past.length - 1] : null;
+      if (!json?.host || !latest?.path) return null;
+      const data = { host: json.host, path: latest.path };
+      rainViewerCache = { ts: Date.now(), data };
+      return data;
     } catch {
       return null;
     }
   }
 
   function getWeatherTileUrl(layer, z, x, y) {
-    return `https://tile.openweathermap.org/map/${layer}/${z}/${x}/${y}.png?appid=${OWM_API_KEY}`;
+    if (layer === "precipitation_new" && rainViewerCache?.data) {
+      const { host, path } = rainViewerCache.data;
+      return `${host}${path}/256/${z}/${x}/${y}/2/1_1.png`;
+    }
+    const owmKey = getApiKey();
+    if (!owmKey) return "";
+    return `https://tile.openweathermap.org/map/${layer}/${z}/${x}/${y}.png?appid=${encodeURIComponent(
+      owmKey
+    )}`;
   }
 
   function getBrowserLocation() {
@@ -486,6 +606,7 @@
     DEFAULT_CITY_NAME,
     DEFAULT_SAVED_CITY_NAMES,
     getApiKey,
+    setApiKey,
     getSettings,
     saveSettings,
     applyTheme,
@@ -512,6 +633,7 @@
     reverseGeocode,
     fetchWeatherForCity,
     fetchAirQuality,
+    fetchRainViewerConfig,
     getWeatherTileUrl,
     getBrowserLocation,
   };
