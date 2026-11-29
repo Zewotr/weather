@@ -146,7 +146,29 @@
           <div class="setting-row">
             <div class="setting-info">
               <h3>Weather Data Source</h3>
-              <p>Powered by OpenWeatherMap Current, 5-Day Forecast, Geocoding &amp; Air Pollution APIs</p>
+              <p>Powered by Open-Meteo (Weather, Forecast, Geocoding &amp; Air Quality) &amp; RainViewer Radar — no API key required</p>
+            </div>
+          </div>
+
+          <div class="setting-row setting-row-wrap">
+            <div class="setting-info">
+              <h3>Map Overlay Key (Optional)</h3>
+              <p>Stored only in your browser for extra Temp / Clouds / Wind map layers</p>
+            </div>
+            <div class="setting-key-form">
+              <input
+                type="password"
+                id="owm-key-input"
+                class="setting-input"
+                placeholder="OpenWeatherMap API key (optional)"
+                autocomplete="off"
+              />
+              <button class="btn-small primary" id="save-owm-key-btn" type="button">
+                Save
+              </button>
+              <button class="btn-small" id="clear-owm-key-btn" type="button">
+                Clear
+              </button>
             </div>
           </div>
 
