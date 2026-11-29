@@ -6,6 +6,9 @@
   const savedSummaryEl = document.querySelector("#saved-cities-summary");
   const resetAllBtn = document.querySelector("#reset-all-btn");
   const toastEl = document.querySelector("#settings-toast");
+  const owmKeyInput = document.querySelector("#owm-key-input");
+  const saveKeyBtn = document.querySelector("#save-owm-key-btn");
+  const clearKeyBtn = document.querySelector("#clear-owm-key-btn");
 
   let toastTimer = null;
 
@@ -37,6 +40,9 @@
     savedSummaryEl.textContent = `${saved.length} saved ${
       saved.length === 1 ? "city" : "cities"
     } • Current: ${current.name}`;
+    if (owmKeyInput) {
+      owmKeyInput.value = App.getApiKey();
+    }
     updateThemeButtonIcon();
   }
 
@@ -56,6 +62,22 @@
     syncUI();
     showToast("Theme updated");
   });
+
+  if (saveKeyBtn && owmKeyInput) {
+    saveKeyBtn.addEventListener("click", () => {
+      const saved = App.setApiKey(owmKeyInput.value);
+      syncUI();
+      showToast(saved ? "Map overlay key saved locally" : "Map overlay key cleared");
+    });
+  }
+
+  if (clearKeyBtn) {
+    clearKeyBtn.addEventListener("click", () => {
+      App.setApiKey("");
+      syncUI();
+      showToast("Map overlay key cleared");
+    });
+  }
 
   resetAllBtn.addEventListener("click", () => {
     App.saveSettings({
